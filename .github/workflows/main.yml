@@ -100,3 +100,4 @@ jobs:
       - name: Stop demo server
         if: always()
         run: kill "$SERVER_PID" || true
+
