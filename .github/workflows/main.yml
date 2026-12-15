@@ -30,6 +30,8 @@ jobs:
 
   test:
     runs-on: ${{ matrix.os }}
+    env:
+      CACHE_MODE: none
     strategy:
       fail-fast: false
       max-parallel: 2
@@ -47,6 +49,7 @@ jobs:
         uses: jdx/mise-action@v2.4.4
 
       - name: Cache pnpm store
+        if: env.CACHE_MODE != 'none'
         uses: actions/cache@v4
         with:
           path: ~/.local/share/pnpm/store
