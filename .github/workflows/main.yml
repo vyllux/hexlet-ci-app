@@ -60,16 +60,12 @@ jobs:
       - name: Set up project
         run: mise run setup
 
-      - id: tests
-        name: Run tests in background
-        run: mise run test
-        background: true
-
-      - name: Run linter
-        run: mise run lint
-
-      - name: Wait for tests
-        wait: tests
+      - name: Run lint and test in parallel
+        run: |
+          mise run test &
+          TEST_PID=$!
+          mise run lint
+          wait $TEST_PID
 
   server-demo:
     runs-on: ubuntu-26.04
@@ -80,10 +76,10 @@ jobs:
       - name: Install mise
         uses: jdx/mise-action@v2.4.4
 
-      - id: server
-        name: Start demo server
-        run: python3 -c 'import http.server as s; exec("class H(s.BaseHTTPRequestHandler)\x3a\n def do_GET(self)\x3a\n  self.send_response(200);self.end_headers();self.wfile.write(b\"ready\")\ns.HTTPServer((\"127.0.0.1\",8080),H).serve_forever()")'
-        background: true
+      - name: Start demo server
+        run: |
+          python3 -c 'import http.server as s; exec("class H(s.BaseHTTPRequestHandler)\x3a\n def do_GET(self)\x3a\n  self.send_response(200);self.end_headers();self.wfile.write(b\"ready\")\ns.HTTPServer((\"127.0.0.1\",8080),H).serve_forever()")' &
+          echo "SERVER_PID=$!" >> "$GITHUB_ENV"
 
       - name: Wait for server readiness
         run: |
@@ -103,4 +99,4 @@ jobs:
 
       - name: Stop demo server
         if: always()
-        cancel: server
+        run: kill "$SERVER_PID" || true
