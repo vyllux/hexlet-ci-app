@@ -95,7 +95,7 @@ jobs:
         run: |
           response=$(curl -fsS http://127.0.0.1:8080)
           echo "Response: $response"
-          test "$response" = "wrong"
+          test "$response" = "ready"
 
       - name: Stop demo server
         if: always()
