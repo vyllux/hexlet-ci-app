@@ -29,24 +29,24 @@ jobs:
         run: mise run lint
 
       - name: Print workflow env
-        run: echo "Label: $CHECK_LABEL, Workflow: $GITHUB_WORKFLOW"
+        run: 'echo "Label: $CHECK_LABEL, Workflow: $GITHUB_WORKFLOW"'
 
       - name: Override env in single step
         env:
           CHECK_LABEL: step-override
-        run: echo "Inside override step: $CHECK_LABEL"
+        run: 'echo "Inside override step: $CHECK_LABEL"'
 
       - name: Print env after override
-        run: echo "After override step: $CHECK_LABEL"
+        run: 'echo "After override step: $CHECK_LABEL"'
 
       - name: Run only on manual dispatch
         if: ${{ github.event_name == 'workflow_dispatch' }}
-        run: echo "Triggered manually via workflow_dispatch"
+        run: 'echo "Triggered manually via workflow_dispatch"'
 
       - name: Print repository variable with fallback
         env:
           LABEL_FROM_VARS: ${{ vars.CI_LABEL || 'training' }}
-        run: echo "CI_LABEL value: $LABEL_FROM_VARS"
+        run: 'echo "CI_LABEL value: $LABEL_FROM_VARS"'
 
   test:
     runs-on: ubuntu-26.04
@@ -65,7 +65,7 @@ jobs:
 
       - name: Diagnostic on test failure
         if: ${{ failure() }}
-        run: echo "Diagnostic: tests failed, check test output above"
+        run: 'echo "Diagnostic: tests failed, check test output above"'
 
   verify:
     name: CI result
@@ -73,4 +73,4 @@ jobs:
     needs: [lint, test]
     steps:
       - name: Print result
-        run: echo "All checks passed"
+        run: 'echo "All checks passed"'
