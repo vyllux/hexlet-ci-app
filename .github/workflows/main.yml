@@ -60,9 +60,13 @@ jobs:
       - name: Set up project
         run: mise run setup
 
-      - name: Run lint and test in parallel
-        parallel:
-          - name: Run linter
-            run: mise run lint
-          - name: Run tests
-            run: mise run test
+      - id: tests
+        name: Run tests in background
+        run: mise run test
+        background: true
+
+      - name: Run linter
+        run: mise run lint
+
+      - name: Wait for tests
+        wait: tests
