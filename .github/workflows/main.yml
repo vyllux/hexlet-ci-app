@@ -61,7 +61,7 @@ jobs:
   inspect-report:
     runs-on: ubuntu-26.04
     needs: [test]
-    if: ${{ !cancelled() && needs.test.outputs.report-name != '' }}
+    if: ${{ !cancelled() }}
     steps:
       - name: Download test report
         uses: actions/download-artifact@v4
@@ -80,4 +80,4 @@ jobs:
     needs: [lint, test, inspect-report]
     steps:
       - name: Print result
-        run: 'echo "All checks passed"'
+        run: echo All checks passed
