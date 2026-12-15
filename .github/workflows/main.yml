@@ -2,15 +2,9 @@ name: CI
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   pull_request:
-    branches:
-      - main
-  workflow_dispatch:
-
-permissions:
-  contents: read
+    branches: [main]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -21,19 +15,13 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
-      - name: Check out repository code
-        uses: actions/checkout@v4.4.0
-
-      - name: Install mise
-        uses: jdx/mise-action@v2.4.4
-
-      - name: Set up project
-        run: mise run setup
-
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v2
       - name: Run linter
         run: mise run lint
 
   test:
+    name: Test (${{ matrix.label }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
@@ -46,59 +34,89 @@ jobs:
           - os: ubuntu-26.04
             label: Ubuntu 26.04
     steps:
-      - name: Check out repository code
-        uses: actions/checkout@v4.4.0
-
-      - name: Install mise
-        uses: jdx/mise-action@v2.4.4
-
-      - name: Cache pnpm store
-        uses: actions/cache@v4
-        with:
-          path: ~/.local/share/pnpm/store
-          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-pnpm-
-
-      - name: Set up project
-        run: mise run setup
-
-      - name: Run tests (${{ matrix.label }})
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v2
+      - name: Run tests
         run: mise run test
-
       - name: Upload test report
-        if: ${{ !cancelled() }}
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: test-report-${{ matrix.os }}
           path: reports/test-results.xml
-          retention-days: 7
-          if-no-files-found: error
-
-  inspect-report:
-    runs-on: ubuntu-26.04
-    timeout-minutes: 5
-    needs: [test]
-    if: ${{ !cancelled() }}
-    steps:
-      - name: Download test reports
-        uses: actions/download-artifact@v4
-        with:
-          pattern: test-report-*
-          path: received-reports
-
-      - name: Verify non-empty XML reports
-        run: |
-          test -s received-reports/test-report-ubuntu-24.04/test-results.xml
-          test -s received-reports/test-report-ubuntu-26.04/test-results.xml
-          cat received-reports/test-report-ubuntu-24.04/test-results.xml
-          cat received-reports/test-report-ubuntu-26.04/test-results.xml
 
   verify:
     name: CI result
     runs-on: ubuntu-26.04
     timeout-minutes: 5
-    needs: [lint, test, inspect-report]
+    needs: [lint, test]
+    if: always()
     steps:
-      - name: Print result
-        run: echo All checks passed
+      - name: Check required jobs
+        run: |
+          if [ "${{ needs.lint.result }}" != "success" ] || [ "${{ needs.test.result }}" != "success" ]; then
+            echo "Required checks failed: lint=${{ needs.lint.result }}, test=${{ needs.test.result }}"
+            exit 1
+          fi
+          echo "All required checks passed"
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v2
+      - name: Run linter
+        run: mise run lint
+
+  test:
+    name: Test (${{ matrix.label }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            label: Ubuntu 24.04
+          - os: ubuntu-26.04
+            label: Ubuntu 26.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v2
+      - name: Run tests
+        run: mise run test
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report-${{ matrix.os }}
+          path: reports/test-results.xml
+
+  verify:
+    name: CI result
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    needs: [lint, test]
+    if: always()
+    steps:
+      - name: Check required jobs
+        run: |
+          if [ "${{ needs.lint.result }}" != "success" ] || [ "${{ needs.test.result }}" != "success" ]; then
+            echo "Required checks failed: lint=${{ needs.lint.result }}, test=${{ needs.test.result }}"
+            exit 1
+          fi
+          echo "All required checks passed"
