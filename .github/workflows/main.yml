@@ -9,6 +9,9 @@ on:
       - main
   workflow_dispatch:
 
+env:
+  CHECK_LABEL: workflow-default
+
 jobs:
   lint:
     runs-on: ubuntu-26.04
@@ -25,6 +28,26 @@ jobs:
       - name: Run linter
         run: mise run lint
 
+      - name: Print workflow env
+        run: echo "Label: $CHECK_LABEL, Workflow: $GITHUB_WORKFLOW"
+
+      - name: Override env in single step
+        env:
+          CHECK_LABEL: step-override
+        run: echo "Inside override step: $CHECK_LABEL"
+
+      - name: Print env after override
+        run: echo "After override step: $CHECK_LABEL"
+
+      - name: Run only on manual dispatch
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        run: echo "Triggered manually via workflow_dispatch"
+
+      - name: Print repository variable with fallback
+        env:
+          LABEL_FROM_VARS: ${{ vars.CI_LABEL || 'training' }}
+        run: echo "CI_LABEL value: $LABEL_FROM_VARS"
+
   test:
     runs-on: ubuntu-26.04
     steps:
@@ -40,6 +63,10 @@ jobs:
       - name: Run tests
         run: mise run test
 
+      - name: Diagnostic on test failure
+        if: ${{ failure() }}
+        run: echo "Diagnostic: tests failed, check test output above"
+
   verify:
     name: CI result
     runs-on: ubuntu-26.04
@@ -47,22 +74,3 @@ jobs:
     steps:
       - name: Print result
         run: echo "All checks passed"
-
-  parallel-demo:
-    runs-on: ubuntu-26.04
-    steps:
-      - name: Check out repository code
-        uses: actions/checkout@v4.4.0
-
-      - name: Install mise
-        uses: jdx/mise-action@v2.4.4
-
-      - name: Set up project
-        run: mise run setup
-
-      - name: Run lint and test in parallel
-        parallel:
-          - name: Run linter
-            run: mise run lint
-          - name: Run tests
-            run: mise run test
