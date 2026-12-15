@@ -12,9 +12,14 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   lint:
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     steps:
       - name: Check out repository code
         uses: actions/checkout@v4.4.0
@@ -30,8 +35,7 @@ jobs:
 
   test:
     runs-on: ${{ matrix.os }}
-    env:
-      CACHE_MODE: none
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       max-parallel: 2
@@ -49,7 +53,6 @@ jobs:
         uses: jdx/mise-action@v2.4.4
 
       - name: Cache pnpm store
-        if: env.CACHE_MODE != 'none'
         uses: actions/cache@v4
         with:
           path: ~/.local/share/pnpm/store
@@ -74,6 +77,7 @@ jobs:
 
   inspect-report:
     runs-on: ubuntu-26.04
+    timeout-minutes: 5
     needs: [test]
     if: ${{ !cancelled() }}
     steps:
@@ -93,6 +97,7 @@ jobs:
   verify:
     name: CI result
     runs-on: ubuntu-26.04
+    timeout-minutes: 5
     needs: [lint, test, inspect-report]
     steps:
       - name: Print result
