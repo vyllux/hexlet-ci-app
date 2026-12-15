@@ -46,6 +46,14 @@ jobs:
       - name: Install mise
         uses: jdx/mise-action@v2.4.4
 
+      - name: Cache pnpm store
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/pnpm/store
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-
+
       - name: Set up project
         run: mise run setup
 
@@ -86,5 +94,3 @@ jobs:
     steps:
       - name: Print result
         run: echo All checks passed
-
-
