@@ -82,7 +82,7 @@ jobs:
 
       - id: server
         name: Start demo server
-        run: python3 -c 'from http.server import BaseHTTPRequestHandler, HTTPServer; H = type("H", (BaseHTTPRequestHandler,), {"do_GET": lambda s: (s.send_response(200), s.end_headers(), s.wfile.write(b"ready"))}); HTTPServer(("127.0.0.1", 8080), H).serve_forever()'
+        run: python3 -c 'from http.server import BaseHTTPRequestHandler, HTTPServer; H = type("H", (BaseHTTPRequestHandler,), {}); H.do_GET = lambda s: (s.send_response(200), s.end_headers(), s.wfile.write(b"ready")); HTTPServer(("127.0.0.1", 8080), H).serve_forever()'
         background: true
 
       - name: Wait for server readiness
