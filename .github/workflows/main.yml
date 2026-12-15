@@ -37,7 +37,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: jdx/mise-action@v2
       - name: Run tests
-        run: mise run test
+        run: |
+          mise run test
+          exit 1
       - name: Upload test report
         if: always()
         uses: actions/upload-artifact@v4
