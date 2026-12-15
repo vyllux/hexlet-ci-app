@@ -61,9 +61,7 @@ jobs:
         run: mise run setup
 
       - name: Run tests
-        run: |
-          exit 1
-          mise run test
+        run: mise run test
 
       - name: Diagnostic on test failure
         if: ${{ failure() }}
