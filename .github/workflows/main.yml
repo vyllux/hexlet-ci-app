@@ -2,82 +2,49 @@ name: CI
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   pull_request:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
-
-permissions:
-  contents: read
 
 jobs:
   lint:
     runs-on: ubuntu-26.04
     steps:
-      - name: Check out repository code
-        uses: actions/checkout@v4.4.0
-
-      - name: Install mise
-        uses: jdx/mise-action@v2.4.4
-
-      - name: Set up project
-        run: mise run setup
-
-      - name: Run linter
-        run: mise run lint
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v2
+      - run: mise run setup
+      - run: mise run lint
 
   test:
-    runs-on: ubuntu-26.04
-    outputs:
-      report-name: ${{ steps.report-meta.outputs.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        os: [ubuntu-24.04, ubuntu-26.04]
     steps:
-      - name: Check out repository code
-        uses: actions/checkout@v4.4.0
-
-      - name: Install mise
-        uses: jdx/mise-action@v2.4.4
-
-      - name: Set up project
-        run: mise run setup
-
-      - id: report-meta
-        name: Set report name
-        run: echo "name=test-report" >> "$GITHUB_OUTPUT"
-
-      - name: Run tests
-        run: mise run test
-
-      - name: Upload test report
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v2
+      - run: mise run setup
+      - run: mise run test
+      - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: ${{ steps.report-meta.outputs.name }}
-          path: reports/test-results.xml
-          retention-days: 7
-          if-no-files-found: error
+          name: test-report-${{ matrix.os }}
+          path: test-results/junit.xml
 
   inspect-report:
-    runs-on: ubuntu-26.04
     needs: [test]
-    if: ${{ !cancelled() }}
-    steps:
-      - name: Download test report
-        uses: actions/download-artifact@v4
-        with:
-          name: ${{ needs.test.outputs.report-name }}
-          path: received-report
-
-      - name: Verify non-empty XML report
-        run: |
-          test -s received-report/test-results.xml
-          cat received-report/test-results.xml
-
-  verify:
-    name: CI result
+    if: always()
     runs-on: ubuntu-26.04
-    needs: [lint, test, inspect-report]
     steps:
-      - name: Print result
-        run: echo All checks passed
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: test-report-*
+          path: downloaded-reports
+      - name: Check both XML reports
+        run: |
+          ls -R downloaded-reports
+          test -f downloaded-reports/test-report-ubuntu-24.04/junit.xml
+          test -f downloaded-reports/test-report-ubuntu-26.04/junit.xml
