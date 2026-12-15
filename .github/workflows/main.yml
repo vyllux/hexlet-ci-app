@@ -62,7 +62,7 @@ jobs:
 
       - id: tests
         name: Run tests in background
-        run: mise run test
+        run: exit 1
         background: true
 
       - name: Run linter
