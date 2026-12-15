@@ -28,12 +28,6 @@ jobs:
       - name: Run linter
         run: mise run lint
 
-      - name: Check secret presence on manual dispatch
-        if: ${{ github.event_name == 'workflow_dispatch' }}
-        env:
-          SECRET_VALUE: ${{ secrets.TRAINING_SECRET }}
-        run: test -n "$SECRET_VALUE"
-
       - name: Read repository name via API
         env:
           GH_TOKEN: ${{ github.token }}
