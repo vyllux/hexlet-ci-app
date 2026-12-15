@@ -29,9 +29,12 @@ jobs:
         run: mise run lint
 
   test:
-    runs-on: ubuntu-26.04
-    outputs:
-      report-name: ${{ steps.report-meta.outputs.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        os: [ubuntu-24.04, ubuntu-26.04]
     steps:
       - name: Check out repository code
         uses: actions/checkout@v4.4.0
@@ -42,10 +45,6 @@ jobs:
       - name: Set up project
         run: mise run setup
 
-      - id: report-meta
-        name: Set report name
-        run: echo "name=test-report" >> "$GITHUB_OUTPUT"
-
       - name: Run tests
         run: mise run test
 
@@ -53,7 +52,7 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ steps.report-meta.outputs.name }}
+          name: test-report-${{ matrix.os }}
           path: reports/test-results.xml
           retention-days: 7
           if-no-files-found: error
@@ -63,16 +62,18 @@ jobs:
     needs: [test]
     if: ${{ !cancelled() }}
     steps:
-      - name: Download test report
+      - name: Download test reports
         uses: actions/download-artifact@v4
         with:
-          name: ${{ needs.test.outputs.report-name }}
-          path: received-report
+          pattern: test-report-*
+          path: received-reports
 
-      - name: Verify non-empty XML report
+      - name: Verify non-empty XML reports
         run: |
-          test -s received-report/test-results.xml
-          cat received-report/test-results.xml
+          test -s received-reports/test-report-ubuntu-24.04/test-results.xml
+          test -s received-reports/test-report-ubuntu-26.04/test-results.xml
+          cat received-reports/test-report-ubuntu-24.04/test-results.xml
+          cat received-reports/test-report-ubuntu-26.04/test-results.xml
 
   verify:
     name: CI result
@@ -81,6 +82,3 @@ jobs:
     steps:
       - name: Print result
         run: echo All checks passed
-  
-
-  
