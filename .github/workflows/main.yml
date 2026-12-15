@@ -47,3 +47,59 @@ jobs:
     steps:
       - name: Print result
         run: echo "All checks passed"
+
+  parallel-demo:
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@v4.4.0
+
+      - name: Install mise
+        uses: jdx/mise-action@v2.4.4
+
+      - name: Set up project
+        run: mise run setup
+
+      - name: Run lint and test in parallel
+        run: |
+          mise run test &
+          TEST_PID=$!
+          mise run lint
+          wait $TEST_PID
+
+  server-demo:
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@v4.4.0
+
+      - name: Install mise
+        uses: jdx/mise-action@v2.4.4
+
+      - name: Start demo server
+        run: |
+          python3 -c 'import http.server as s; exec("class H(s.BaseHTTPRequestHandler)\x3a\n def do_GET(self)\x3a\n  self.send_response(200);self.end_headers();self.wfile.write(b\"ready\")\ns.HTTPServer((\"127.0.0.1\",8080),H).serve_forever()")' &
+          echo "SERVER_PID=$!" >> "$GITHUB_ENV"
+
+      - name: Wait for server readiness
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8080 > /dev/null; then
+              exit 0
+            fi
+            sleep 0.5
+          done
+          exit 1
+
+      - name: Check server response
+        run: |
+          response=$(curl -fsS http://127.0.0.1:8080)
+          echo "Response: $response"
+          test "$response" = "ready"
+
+      - name: Stop demo server
+        if: always()
+        run: kill "$SERVER_PID" || true
+
+
+
