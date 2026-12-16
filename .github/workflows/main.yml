@@ -36,6 +36,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: jdx/mise-action@v2
+      - name: Show versions and revision
+        run: |
+          echo "Commit SHA: ${{ github.sha }}"
+          echo "PR head SHA: ${{ github.event.pull_request.head.sha }}"
+          mise --version
+          node -v
+          pnpm -v
       - name: Run tests
         run: mise run test
       - name: Upload test report
